@@ -1,3 +1,5 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("language-typst", () => {
   beforeEach(async () => {
     await lumine.packages.activatePackage("language-typst");
@@ -8,24 +10,24 @@ describe("language-typst", () => {
       .getGrammars()
       .filter((grammar) => grammar.scopeName === "source.typst");
     const types = grammars.map((grammar) => grammar.constructor.name).sort();
-    expect(grammars.length).toBe(1);
-    expect(types).toContain("TreeSitterGrammar");
+    assert.equal(grammars.length, 1);
+    assert.ok(types.includes("TreeSitterGrammar"));
   });
 
   it("selects a Typst grammar for .typ files", () => {
     const grammar = lumine.grammars.selectGrammar("document.typ", "");
-    expect(grammar.scopeName).toBe("source.typst");
+    assert.equal(grammar.scopeName, "source.typst");
   });
 
   it("uses the tree-sitter grammar in an editor and tokenizes markup", async () => {
     const editor = await lumine.workspace.open("document.typ");
     editor.setText("#set page(width: 10cm)\n= Heading\n");
     const languageMode = editor.getBuffer().getLanguageMode();
-    expect(languageMode.grammar.scopeName).toBe("source.typst");
+    assert.equal(languageMode.grammar.scopeName, "source.typst");
     if (languageMode.ready) {
       await languageMode.ready;
       const scopes = editor.scopeDescriptorForBufferPosition([0, 1]).getScopesArray();
-      expect(scopes[0]).toBe("source.typst");
+      assert.equal(scopes[0], "source.typst");
     }
   });
 
@@ -34,15 +36,15 @@ describe("language-typst", () => {
   describe("scoped settings", () => {
     it("soft wraps Typst documents", async () => {
       const editor = await lumine.workspace.open("document.typ");
-      expect(editor.getGrammar().scopeName).toBe("source.typst");
-      expect(editor.isSoftWrapped()).toBe(true);
+      assert.equal(editor.getGrammar().scopeName, "source.typst");
+      assert.equal(editor.isSoftWrapped(), true);
     });
 
     it("comments a line with two slashes", async () => {
       const editor = await lumine.workspace.open("document.typ");
       editor.setText("= Heading");
       editor.toggleLineCommentsForBufferRows(0, 0);
-      expect(editor.lineTextForBufferRow(0)).toBe("// = Heading");
+      assert.equal(editor.lineTextForBufferRow(0), "// = Heading");
     });
   });
 });

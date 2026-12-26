@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { Point } = require("lumine");
@@ -32,14 +34,20 @@ describe("Typst highlight query locality", () => {
     const delimiters = (await capturesForRows(0, 2)).filter(
       (capture) => capture.name === "punctuation.definition.content.typst",
     );
-    expect(delimiters.map((capture) => capture.node.text)).toEqual(["[", "]", "[", "]"]);
+    assert.deepEqual(
+      delimiters.map((capture) => capture.node.text),
+      ["[", "]", "[", "]"],
+    );
     for (const [row, columns] of [
       [0, [13, 14]],
       [1, [13, 18]],
     ]) {
       for (const column of columns) {
-        expect(editor.scopeDescriptorForBufferPosition([row, column]).getScopesArray()).toContain(
-          "punctuation.definition.content.typst",
+        assert.ok(
+          editor
+            .scopeDescriptorForBufferPosition([row, column])
+            .getScopesArray()
+            .includes("punctuation.definition.content.typst"),
         );
       }
     }
@@ -51,20 +59,21 @@ describe("Typst highlight query locality", () => {
     lines.push("]");
     await setUp(lines.join("\r\n"));
 
-    expect(editor.languageMode.tree.rootNode.hasError).toBe(false);
+    assert.equal(editor.languageMode.tree.rootNode.hasError, false);
     const captures = await capturesForRows(3000, 3006);
-    expect(captures.length).toBeLessThanOrEqual(64);
-    expect(
+    assert.ok(captures.length <= 64);
+    assert.deepEqual(
       captures.filter((capture) => capture.name === "punctuation.definition.content.typst"),
-    ).toEqual([]);
+      [],
+    );
 
     const query = fs.readFileSync(
-      path.join(__dirname, "..", "grammars", "typst-highlights.scm"),
+      path.join(__dirname, "../..", "grammars", "typst-highlights.scm"),
       "utf8",
     );
-    expect(query).not.toContain('(content ["[" "]"]');
-    expect(query).toContain("(#is? test.childOfType content)");
-    expect(query).toContain("(#is? test.first true)");
-    expect(query).toContain("(#is? test.last true)");
+    assert.ok(!query.includes('(content ["[" "]"]'));
+    assert.ok(query.includes("(#is? test.childOfType content)"));
+    assert.ok(query.includes("(#is? test.first true)"));
+    assert.ok(query.includes("(#is? test.last true)"));
   });
 });

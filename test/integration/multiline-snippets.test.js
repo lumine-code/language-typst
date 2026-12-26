@@ -1,14 +1,16 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
 describe("Typst multiline snippets in native editors", () => {
   let editor, service, packagePath, lease;
 
-  beforeEach(async () => {
+  beforeEach(async (t) => {
     for (const method of ["openExternal", "openPath", "showItemInFolder", "openApplication"])
-      spyOn(lumine.shell, method).and.returnValue(Promise.resolve());
-    spyOn(lumine.application, "openWindow").and.returnValue(Promise.resolve());
-    spyOn(lumine.clipboard, "read").and.returnValue(Promise.resolve(""));
+      t.mock.method(lumine.shell, method, async () => {});
+    t.mock.method(lumine.application, "openWindow", async () => {});
+    t.mock.method(lumine.clipboard, "read", async () => "");
     packagePath = (await lumine.packages.activatePackage("language-typst")).path;
     lease = lumine.packages.serviceHub.consume("snippets", "^1.0.0", (provider) => {
       service = provider;
@@ -50,17 +52,17 @@ describe("Typst multiline snippets in native editors", () => {
   ]) {
     it(`inserts real line breaks for ${name}`, async () => {
       await expand(name);
-      expect(editor.getLineCount()).toBe(lines);
-      expect(editor.getText()).not.toContain("\\n");
-      expect(editor.getText()).not.toContain("\\t");
-      expect(editor.languageMode.tree.rootNode.hasError).withContext(editor.getText()).toBe(false);
+      assert.equal(editor.getLineCount(), lines);
+      assert.ok(!editor.getText().includes("\\n"));
+      assert.ok(!editor.getText().includes("\\t"));
+      assert.equal(editor.languageMode.tree.rootNode.hasError, false, editor.getText());
     });
   }
 
   it("preserves the correctly multiline document template", async () => {
     await expand("Document Template");
-    expect(editor.getLineCount()).toBe(7);
-    expect(editor.getText()).toContain('\n#set page(paper: "a4")\n');
-    expect(editor.languageMode.tree.rootNode.hasError).toBe(false);
+    assert.equal(editor.getLineCount(), 7);
+    assert.ok(editor.getText().includes('\n#set page(paper: "a4")\n'));
+    assert.equal(editor.languageMode.tree.rootNode.hasError, false);
   });
 });
