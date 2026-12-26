@@ -1,15 +1,12 @@
-const { describe, beforeEach, afterEach, it } = require("node:test");
+const { describe, beforeEach, it } = require("node:test");
 const assert = require("node:assert/strict");
 describe("language-typst recovered multiline payload", () => {
   let editor;
-  beforeEach(async () => {
-    await lumine.packages.activatePackage("language-typst");
-    editor = await lumine.workspace.open();
-    editor.setGrammar(lumine.grammars.grammarForScopeName("source.typst"));
+  beforeEach(async (t) => {
+    editor = await globalThis.grammarFixtures.open(t, "language-typst", "source.typst");
     editor.update({ tabLength: 4, softTabs: true });
     await editor.whenGrammarSettled();
   });
-  afterEach(() => editor?.destroy());
 
   for (const { opener, punctuation, control } of [
     {
